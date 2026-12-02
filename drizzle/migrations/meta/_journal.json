@@ -15,6 +15,13 @@
       "when": 1795455760742,
       "tag": "0001_notificacoes_push",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796253061966,
+      "tag": "0002_backups_quarentena_seis_arquivos",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,20 @@
  * autenticado — nunca um valor vindo do frontend.
  */
 
+import {
+  assertBackupNotQuarantined,
+  assertBackupPathNotQuarantined,
+  isQuarantinedBackup,
+  isQuarantinedBackupPath,
+} from "./backup-quarantine";
+
+export {
+  assertBackupNotQuarantined,
+  assertBackupPathNotQuarantined,
+  isQuarantinedBackup,
+  isQuarantinedBackupPath,
+};
+
 // Ordem de dependência (pais → filhos). Usada para inserir; invertida para apagar.
 export const TABLES = [
   "profiles",
@@ -431,6 +445,7 @@ export async function carregarPacote(ownerId: string, backupId: string) {
     .maybeSingle();
   if (!b || b.owner_id !== ownerId) throw new Error("Backup não encontrado.");
   if (!b.path || b.status !== "concluido") throw new Error("Backup indisponível para restauração.");
+  assertBackupNotQuarantined({ id: b.id, path: b.path });
 
   const { data: blob, error } = await db.storage.from("backups").download(b.path);
   if (error || !blob) throw new Error("Não foi possível ler o arquivo do backup.");
@@ -650,7 +665,8 @@ export async function aplicarRetencao(ownerId: string, reterUltimos: number, job
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
 
-  const excedentes = (data ?? []).slice(Math.max(1, reterUltimos));
+  const elegiveis = (data ?? []).filter((b) => !isQuarantinedBackup({ id: b.id, path: b.path }));
+  const excedentes = elegiveis.slice(Math.max(1, reterUltimos));
   if (!excedentes.length) {
     await passo(job, 99, "Retenção: nenhum backup antigo para remover");
     return { removidos: 0 };

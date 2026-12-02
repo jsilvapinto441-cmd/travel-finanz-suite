@@ -79,6 +79,7 @@ export const baixarBackup = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!b || b.owner_id !== context.userId) throw new Error("Backup não encontrado.");
     if (!b.path || b.status !== "concluido") throw new Error("Backup indisponível para download.");
+    core.assertBackupNotQuarantined({ id: b.id, path: b.path });
 
     const { data: signed, error } = await db.storage.from("backups").createSignedUrl(b.path, 120, {
       download: `rotas-backup-${b.id}.json`,
@@ -100,6 +101,7 @@ export const excluirBackup = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .maybeSingle();
     if (!b || b.owner_id !== context.userId) throw new Error("Backup não encontrado.");
+    core.assertBackupNotQuarantined({ id: b.id, path: b.path });
     if (b.path) await db.storage.from("backups").remove([b.path]);
     const { error } = await db.from("backups").delete().eq("id", b.id);
     if (error) throw new Error(error.message);
