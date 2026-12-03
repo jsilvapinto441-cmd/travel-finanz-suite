@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LOVABLE_AI_BASE, lovableHeaders } from "@/lib/ai/gateway.server";
 import { requireUser } from "@/lib/ai/require-user.server";
+import {
+  parseExtractRequest,
+  UploadError,
+  type ExtractInput,
+} from "@/lib/ai/upload-validation.server";
 
 // Extract structured records for ANY module supported by the system.
 // Returns { module, summary, items: [...] } where `module` identifies the target
@@ -76,11 +81,13 @@ export const Route = createFileRoute("/api/ai-extract")({
         const auth = await requireUser(request);
         if (!auth.ok) return auth.response;
 
-        const body = (await request.json()) as {
-          text?: string;
-          hint?: string; // usuário pode dizer para qual módulo é
-          file?: { filename: string; mime: string; base64: string };
-        };
+        let body: ExtractInput;
+        try {
+          body = await parseExtractRequest(request);
+        } catch (e) {
+          if (e instanceof UploadError) return e.toResponse();
+          return new Response("Requisição malformada.", { status: 400 });
+        }
 
         const userContent: Array<
           | { type: "text"; text: string }

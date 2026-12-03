@@ -55,8 +55,8 @@
 | Rota | Descrição | Proteção |
 |------|-----------|----------|
 | `POST /api/ai-chat` | Chat do assistente com acesso aos dados do usuário | Token do usuário |
-| `POST /api/ai-extract` | Extração estruturada de registros de arquivos/texto | Sessão validada no servidor (`requireUser`) |
-| `POST /api/ai-transcribe` | Transcrição de áudio | Sessão validada no servidor (`requireUser`) |
+| `POST /api/ai-extract` | Extração estruturada de registros de arquivos/texto (PDF/imagens até 10 MB) | Sessão validada no servidor (`requireUser`); tamanho, MIME, extensão e assinatura validados |
+| `POST /api/ai-transcribe` | Transcrição de áudio (até 25 MB) | Sessão validada no servidor (`requireUser`); tamanho, MIME, extensão e assinatura validados |
 | `POST /api/public/hooks/backup-cron` | Executa backups agendados (chamado pelo `pg_cron`) | Header `apikey` |
 | `POST /api/public/hooks/check-due-items` | Avisos push diários de vencimentos (agendador às 11:00 UTC; teste manual via `apikey`) | Segredo do agendador ou header `apikey` |
 | `GET /api/public/version` | Versão publicada, usada para atualização automática | Público |

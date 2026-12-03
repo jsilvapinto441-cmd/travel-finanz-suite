@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LOVABLE_AI_BASE, getLovableApiKey } from "@/lib/ai/gateway.server";
 import { requireUser } from "@/lib/ai/require-user.server";
+import { parseTranscribeRequest, UploadError } from "@/lib/ai/upload-validation.server";
 
 export const Route = createFileRoute("/api/ai-transcribe")({
   server: {
@@ -8,25 +9,17 @@ export const Route = createFileRoute("/api/ai-transcribe")({
       POST: async ({ request }) => {
         const auth = await requireUser(request);
         if (!auth.ok) return auth.response;
-        const inbound = await request.formData();
-        const file = inbound.get("file");
-        if (!(file instanceof File)) {
-          return new Response("Arquivo de áudio ausente.", { status: 400 });
+        let audio: { bytes: Uint8Array<ArrayBuffer>; mime: string; ext: string };
+        try {
+          audio = await parseTranscribeRequest(request);
+        } catch (e) {
+          if (e instanceof UploadError) return e.toResponse();
+          return new Response("Requisição malformada.", { status: 400 });
         }
-        const mime = file.type || "audio/webm";
-        const extMap: Record<string, string> = {
-          "audio/webm": "webm",
-          "audio/mp4": "m4a",
-          "audio/mpeg": "mp3",
-          "audio/wav": "wav",
-          "audio/x-wav": "wav",
-          "audio/ogg": "ogg",
-        };
-        const ext = extMap[mime.split(";")[0]] ?? "webm";
 
         const upstream = new FormData();
         upstream.append("model", "openai/gpt-4o-mini-transcribe");
-        upstream.append("file", file, `audio.${ext}`);
+        upstream.append("file", new Blob([audio.bytes], { type: audio.mime }), `audio.${audio.ext}`);
 
         const res = await fetch(`${LOVABLE_AI_BASE}/audio/transcriptions`, {
           method: "POST",

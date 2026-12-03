@@ -473,7 +473,7 @@ function ChatThreadView({
       try {
         const blob = await handle.stop();
         const fd = new FormData();
-        fd.append("file", blob, "audio.webm");
+        fd.append("file", blob, blob.type.startsWith("audio/mp4") ? "audio.m4a" : "audio.webm");
         const auth = await authHeader();
         const res = await fetch("/api/ai-transcribe", {
           method: "POST",

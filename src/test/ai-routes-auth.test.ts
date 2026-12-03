@@ -43,16 +43,14 @@ function makeRequest(kind: "json" | "form", auth?: string) {
   let body: BodyInit;
   if (kind === "json") {
     headers.set("content-type", "application/json");
-    body = JSON.stringify({ file: { filename: "ficticio.pdf", mime: "application/pdf", base64: "AAAA" } });
+    body = JSON.stringify({ file: { filename: "ficticio.pdf", mime: "application/pdf", base64: btoa("%PDF-1.4 ficticio") } });
   } else {
     const fd = new FormData();
-    fd.append("file", new File([new Uint8Array([1, 2, 3])], "ficticio.webm", { type: "audio/webm" }));
+    fd.append("file", new File([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3])], "ficticio.webm", { type: "audio/webm" }));
     body = fd;
   }
   const request = new Request("http://localhost/api/x", { method: "POST", headers, body });
-  const json = vi.spyOn(request, "json");
-  const formData = vi.spyOn(request, "formData");
-  return { request, bodyRead: () => json.mock.calls.length + formData.mock.calls.length > 0 };
+  return { request, bodyRead: () => request.bodyUsed };
 }
 
 const invalidos: Array<[string, string | undefined]> = [
