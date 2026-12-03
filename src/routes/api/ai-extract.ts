@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LOVABLE_AI_BASE, lovableHeaders } from "@/lib/ai/gateway.server";
+import { requireUser } from "@/lib/ai/require-user.server";
 
 // Extract structured records for ANY module supported by the system.
 // Returns { module, summary, items: [...] } where `module` identifies the target
@@ -72,10 +73,8 @@ export const Route = createFileRoute("/api/ai-extract")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const authHeader = request.headers.get("authorization");
-        if (!authHeader?.startsWith("Bearer ")) {
-          return new Response("Unauthorized", { status: 401 });
-        }
+        const auth = await requireUser(request);
+        if (!auth.ok) return auth.response;
 
         const body = (await request.json()) as {
           text?: string;

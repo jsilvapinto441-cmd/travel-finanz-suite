@@ -1,14 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { LOVABLE_AI_BASE, getLovableApiKey } from "@/lib/ai/gateway.server";
+import { requireUser } from "@/lib/ai/require-user.server";
 
 export const Route = createFileRoute("/api/ai-transcribe")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const authHeader = request.headers.get("authorization");
-        if (!authHeader?.startsWith("Bearer ")) {
-          return new Response("Unauthorized", { status: 401 });
-        }
+        const auth = await requireUser(request);
+        if (!auth.ok) return auth.response;
         const inbound = await request.formData();
         const file = inbound.get("file");
         if (!(file instanceof File)) {
